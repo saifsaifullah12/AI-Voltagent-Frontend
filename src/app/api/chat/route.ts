@@ -11,31 +11,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Call your VoltAgent backend
-    const response = await fetch('http://localhost:3141/api/workflows/assistantWorkflow/execute', {
+    console.log('Sending message to backend:', message);
+
+    // Call the AGENT endpoint instead of workflow
+    const response = await fetch('https://ai-voltagent-tools-backend.onrender.com/agents/assistant/text', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        message: message,
+        input: message,  // Agent endpoint uses "input" not "message"
       }),
     });
 
+    console.log('Backend response status:', response.status);
+
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Backend error:', errorText);
       throw new Error(`Backend responded with status: ${response.status}`);
     }
 
     const data = await response.json();
+    console.log('Backend response data:', JSON.stringify(data, null, 2));
+
+    // Extract text from agent response structure
+    const reply = data?.data?.text || 'No response from assistant';
 
     return NextResponse.json({
-      reply: data.reply || 'No response from assistant',
+      reply: reply,
     });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Chat API error:', error);
     return NextResponse.json(
-      { error: 'Failed to process message' },
+      { error: 'Failed to process message', details: error.message },
       { status: 500 }
     );
   }
